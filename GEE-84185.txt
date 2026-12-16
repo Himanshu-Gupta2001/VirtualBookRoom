@@ -1,0 +1,72 @@
+Remove old records when Primary Key is updated in Unsubscribe_From_All_Preferences via SFIDUpdate-Maintain SalesforceID Marketing Data Sources automation
+
+Description
+
+As the data management lead, I want to update the SFIDUpdate-Maintain SalesforceID Marketing Data Sources automation to prevent duplicate records in the Unsubscribe_From_All_Preferences data extension when a Salesforce ID change results in a change to the primary key, so that the unsubscribe record is maintained under the individual’s current Salesforce ID.
+
+Current State:
+
+The primary key (PK) is SalesforceID_EmailAddress; when the Salesforce ID changes due to a merge or lead conversion, duplicate records are created since a PK cannot be updated.
+
+For example, the individual below, has 3 records in the Unsubscribe_From_All_Preferences DE for what appears to be the same opt out activity (same source and email clicked). Please note that the Contact only has two associated email address and all records are for the secondary email address at Gmail.
+
+image-20261106-170820.png
+Record 1: PK has the old SalesforceID: 00Q4W00001aMYRwUAO.
+
+Record 2: There is not enough information on why this PK doesn’t have a Salesforce ID. It could be that the lead record was not yet created in Sales Cloud or some processing error.
+
+Record 3: They converted to a Contact on 2/19/2024; this PK has the new Salesforce ID: 0034W00003TWvq8QAD (this should be the winning record)
+
+Acceptance Criteria
+
+
+SCENARIO 1: Create a new record when the Salesforce ID changes
+GIVEN an existing record is present in the Unsubscribe_From_All_Preferences data extension
+AND the Salesforce ID associated with the record has changed due to a Salesforce record update such as a lead conversion or record merge
+WHEN the SFIDUpdate-Maintain SalesforceID Marketing Data Sources automation processes the record
+THEN a new record is created using the updated Salesforce ID and corresponding SalesforceID_EmailAddress Primary Key
+AND all other data from the existing record is retained in the newly created record
+
+SCENARIO 2: Delete the old record after successful creation of the new record
+GIVEN a new Unsubscribe_From_All_Preferences record has been successfully created with the updated Salesforce ID in the SalesforceID_EmailAddress Primary Key
+WHEN the SFIDUpdate-Maintain SalesforceID Marketing Data Sources automation completes processing the Salesforce ID change
+THEN the record containing the previous Salesforce ID in the SalesforceID_EmailAddress Primary Key is deleted
+
+SCENARIO 3: Do not delete the old record if the new record is not successfully created
+GIVEN an existing Unsubscribe_From_All_Preferences record requires a Salesforce ID update
+WHEN the new record with the updated Salesforce ID is not successfully created
+THEN the existing record is not deleted
+AND the existing unsubscribe data remains available until the Salesforce ID update can be successfully processed
+
+SCENARIO 4: Delete existing duplicate records
+GIVEN there are duplicate records for the same email address and unsubcribe activity
+WHEN duplicate records for the same email address and unsubscribe activity are found
+THEN delete the records where the primary key does not have the current Salesforce ID
+AND keep only the single record where the primary key has the current Salesforce ID
+
+
+BUsiness Analyst Comments:
+I added an additional scenario to clean up any duplicate records that have the incorrect subscriber key info in the primary key. Please let me know if you have any concerns or questions.
+
+As a part of our solution design we’re also going to see if there are scenarios where there are duplicates for the same email address for different unsubscribe activities and determine how choose which record to keep. Will keep you posted.
+
+SFIDUpdate-Maintain SalesforceID Marketing Data Sources Automation
+
+Existing Step
+
+Name: Update_Saleforce_ID_Unsubscribe_From_All_Preferences
+
+Query:
+SELECT
+a.EmailAddress, 
+SalesforceID_EmailAddress,
+b.KPMG_Lead_Contact_Id__c as Salesforce_ID
+FROM Unsubscribe_From_All_Preferences a
+LEFT JOIN ContactPointEmail_Salesforce_5 b
+ON a.EmailAddress = b.EmailAddress
+Left Join Lead_Salesforce_5 c
+ON a.Emailaddress = c.Email
+
+Target Data Extension:
+Data Extension	Unsubscribe_From_All_Preferences
+Data Action	Update
