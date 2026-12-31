@@ -1,0 +1,490 @@
+ %%[
+  VAR @SC_First_Name, @SC_Last_Name, @SC_Full_Name, @RedirectVar, @PrimaryKey, @Page_Type1
+  SET @guid = GUID()
+  SET @guidSubstring = Substring(@guid,1,8)
+  SET @guidUppercase = Uppercase(@guidSubstring)
+  SET @Full_Page_URL = RequestParameter('Full_Page_URL')  
+  SET @FirstName = RequestParameter('FirstName')
+  SET @LastName = RequestParameter('LastName')
+  SET @EmailAddress = RequestParameter('EmailAddress')
+  SET @Company = RequestParameter('Company')
+  SET @JobTitle = RequestParameter('Title')
+  SET @Country = RequestParameter('Country')
+  SET @Phone = RequestParameter('busPhone')
+  SET @CID = RequestParameter('CID')
+  SET @medium = RequestParameter('medium')
+  SET @MID = RequestParameter('MID')
+  SET @term = RequestParameter('term')
+  SET @Campaign = RequestParameter('Campaign')
+  SET @Source = RequestParameter('Source')
+  /*SET @UTM_Medium = RequestParameter('UTM_Medium')*/
+  SET @content = RequestParameter('content')
+  SET @db_annual_sales = RequestParameter('db_annual_sales')
+  SET @db_city = RequestParameter('db_city')
+  SET @db_company_name = RequestParameter('db_company_name')
+  SET @db_country_name = RequestParameter('db_country_name')
+  SET @db_employee_count = RequestParameter('db_employee_count')
+  SET @db_industry = RequestParameter('db_industry')
+  SET @db_primary_naics = RequestParameter('db_primary_naics')
+  SET @db_primary_sic = RequestParameter('db_primary_sic')
+  SET @db_state = RequestParameter('db_state')
+  SET @db_street_address = RequestParameter('db_street_address')
+  SET @db_sub_industry = RequestParameter('db_sub_industry')
+  SET @db_web_site = RequestParameter('db_web_site')
+  SET @db_zip = RequestParameter('db_zip')
+  SET @confirmationPage = RequestParameter('confirmationPage')
+  SET @formName = RequestParameter('formName')
+  SET @pageURL = RequestParameter('pageURL')
+  SET @conditionalProcessing = RequestParameter('conditionalProcessing')
+  SET @Preference1 = RequestParameter('mktAttribute1')
+  SET @Preference2 = RequestParameter('mktAttribute2')
+  SET @Preference3 = RequestParameter('mktAttribute3')
+  SET @Preference4 = RequestParameter('mktAttribute4')
+  SET @Preference5 = RequestParameter('mktAttribute5')
+  SET @Preference6 = RequestParameter('mktAttribute6')
+  SET @Preference7 = RequestParameter('mktAttribute7')
+  SET @Preference8 = RequestParameter('mktAttribute8')
+  SET @Preference9 = RequestParameter('mktAttribute9')
+  SET @Preference10 = RequestParameter('mktAttribute10')
+  SET @Tactic_ID = RequestParameter('tacticid')
+  SET @Lead_Source = RequestParameter('Lead_Source')
+  
+  IF @Lead_Source == "3rd Party Web Form" THEN
+   SET @Page_Type1 = 'External'
+   SET @PrimaryKey = Concat('EX-',@guidUppercase)
+  ELSE
+   SET @Page_Type1 = 'Internal'
+   SET @PrimaryKey = Concat('IN-',@guidUppercase)
+  ENDIF
+  
+  IF EMPTY(@EmailAddress) THEN
+    RaiseError("Exception: Missing required parameters", true)
+  ENDIF
+
+  SET @Inquiry_Type = RequestParameter('Inquiry_Type')
+  SET @Message = RequestParameter('Message')
+  SET @Department = RequestParameter('Department')
+  SET @Level = RequestParameter('Level')
+  SET @Function = RequestParameter('Function')
+  SET @Lead_Source_Detail = RequestParameter('Lead_Source_Detail')
+  SET @marketingTheme = RequestParameter('marketingTheme')
+  SET @marketingCampaign = RequestParameter('marketingCampaign')
+  SET @marketingSubCampaign = RequestParameter('marketingSubCampaign')
+  SET @RFP_Attachments = RequestParameter('RFP_Attachments')
+  SET @Name = Concat(@FirstName,' ',@LastName)
+  
+  IF @Inquiry_Type == "Request for Services" THEN
+    SET @Lead_Source_Detail = "Contact Us - Service Request / RFP"
+  ELSEIF @Inquiry_Type == "Other" THEN
+      SET @Lead_Source_Detail = "Contact Us - Other"
+  ENDIF
+  
+  /* Part of INC2119664 (SFDCCRM-12753) Line-62-85 */ 
+  /*START GSENHANCEM-13647*/ 
+  SET @IsStatusupdate ="FALSE"
+
+  IF (
+    (NOT EMPTY(@FirstName) AND Length(@FirstName) > 100) OR 
+    (NOT EMPTY(@LastName) AND Length(@LastName) > 100) OR 
+    (NOT EMPTY(@EmailAddress) AND Length(@EmailAddress) > 254) OR 
+    (NOT EMPTY(@Company) AND Length(@Company) > 250) OR 
+    (NOT EMPTY(@JobTitle) AND Length(@JobTitle) > 100) OR 
+    (NOT EMPTY(@Country) AND Length(@Country) > 50) OR
+    (NOT EMPTY(@Phone) AND Length(@Phone) > 50) OR
+    (NOT EMPTY(@CID) AND Length(@CID) > 100) OR
+    (NOT EMPTY(@medium) AND Length(@medium) > 100) OR
+    (NOT EMPTY(@MID) AND Length(@MID) > 100) OR
+    (NOT EMPTY(@term) AND Length(@term) > 100) OR
+    (NOT EMPTY(@Campaign) AND Length(@Campaign) > 100) OR
+    (NOT EMPTY(@Source) AND Length(@Source) > 100) OR
+    (NOT EMPTY(@content) AND Length(@content) > 100) OR
+    (NOT EMPTY(@db_annual_sales) AND Length(@db_annual_sales) > 50) OR
+    (NOT EMPTY(@db_city) AND Length(@db_city) > 50) OR
+    (NOT EMPTY(@db_company_name) AND Length(@db_company_name) > 100) OR
+    (NOT EMPTY(@db_country_name) AND Length(@db_country_name) > 50) OR
+    (NOT EMPTY(@db_employee_count) AND Length(@db_employee_count) > 50) OR
+    (NOT EMPTY(@db_industry) AND Length(@db_industry) > 50) OR
+    (NOT EMPTY(@db_primary_naics) AND Length(@db_primary_naics) > 50) OR
+    (NOT EMPTY(@db_primary_sic) AND Length(@db_primary_sic) > 50) OR
+    (NOT EMPTY(@db_state) AND Length(@db_state) > 50) OR 
+    (NOT EMPTY(@db_street_address) AND Length(@db_street_address) > 100) OR
+    (NOT EMPTY(@db_sub_industry) AND Length(@db_sub_industry) > 50) OR
+    (NOT EMPTY(@db_web_site) AND Length(@db_web_site) > 100) OR
+    (NOT EMPTY(@db_zip) AND Length(@db_zip) > 50) OR
+    (NOT EMPTY(@confirmationPage) AND Length(@confirmationPage) > 1000) OR 
+    (NOT EMPTY(@formName) AND Length(@formName) > 250) OR 
+    (NOT EMPTY(@pageURL) AND Length(@pageURL) > 4000) OR 
+    (NOT EMPTY(@conditionalProcessing) AND Length(@conditionalProcessing) > 250) OR
+    (NOT EMPTY(@Preference1) AND Length(@Preference1) > 100) OR
+    (NOT EMPTY(@Preference2) AND Length(@Preference2) > 100) OR
+    (NOT EMPTY(@Preference3) AND Length(@Preference3) > 100) OR
+    (NOT EMPTY(@Preference4) AND Length(@Preference4) > 100) OR
+    (NOT EMPTY(@Preference5) AND Length(@Preference5) > 100) OR
+    (NOT EMPTY(@Preference6) AND Length(@Preference6) > 100) OR
+    (NOT EMPTY(@Preference7) AND Length(@Preference7) > 100) OR
+    (NOT EMPTY(@Preference8) AND Length(@Preference8) > 100) OR
+    (NOT EMPTY(@Preference9) AND Length(@Preference9) > 100) OR
+    (NOT EMPTY(@Preference10) AND Length(@Preference10) > 100) OR
+    (NOT EMPTY(@Tactic_ID) AND Length(@Tactic_ID) > 50) OR
+    (NOT EMPTY(@Lead_Source) AND Length(@Lead_Source) > 50) OR
+    (NOT EMPTY(@Inquiry_Type) AND Length(@Inquiry_Type) > 500) OR
+    (NOT EMPTY(@Message) AND Length(@Message) > 4000) OR
+    (NOT EMPTY(@Function) AND Length(@Function) > 50) OR
+    (NOT EMPTY(@Level) AND Length(@Level) > 50) OR
+    (NOT EMPTY(@Department) AND Length(@Department) > 50) OR
+    (NOT EMPTY(@Lead_Source_Detail) AND Length(@Lead_Source_Detail) > 100) OR 
+    (NOT EMPTY(@marketingTheme) AND Length(@marketingTheme) > 256) OR 
+    (NOT EMPTY(@marketingCampaign) AND Length(@marketingCampaign) > 256) OR
+    (NOT EMPTY(@marketingSubCampaign) AND Length(@marketingSubCampaign) > 256) OR 
+    (NOT EMPTY(@Full_Page_URL) AND Length(@Full_Page_URL) > 4000) 
+  ) THEN
+    SET @RedirectVar = "TRUE"
+  ENDIF 
+  /*END GSENHANCEM-13647*/   
+]%%
+
+<!--/* START GSENHANCEM-13647*/-->
+<script runat="server">
+  Platform.Load("Core","1");
+  try {
+    var RedirectVar = Variable.GetValue("@RedirectVar");
+    Write("RedirectVar1 " + RedirectVar);
+    if (RedirectVar) {
+      throw "Length Validation Failed";
+    }
+  } catch(error) { 
+    /* Enhanced catch: Write record details to Error Log before redirecting */
+
+    var Errormessageval = String(error).substring(0,3950);
+
+    try {
+
+      Platform.Function.InsertData("Centralized_Form_Processor_DE_Error_Log",
+
+        ["FirstName","LastName","EmailAddress","ErrorMessage","PrimaryKey","CFP_PK","Page_Type"],
+
+        [Variable.GetValue("@FirstName"), Variable.GetValue("@LastName"), Variable.GetValue("@EmailAddress"), 
+        "[LENGTH_VALIDATION] " + Errormessageval, Variable.GetValue("@PrimaryKey"), Variable.GetValue("@guid"), Variable.GetValue("@Page_Type1")]
+      );
+    } catch(e) {}
+
+    Redirect("https://www.kpmg.us/errors/500.html",true);
+  }
+</script>
+
+
+
+<script runat="server">
+  try {
+    var Character_match = /[^0-9 a-z A-Z \' \~ \- \^ \# \_ \: \/ \( \) \| \. \, \&]/g;
+    var Message_Character_match = /[^0-9 a-z A-Z \' \~ \- \^ \# \_ \: \/ \( \) \| \! \? \. \, \&]/g;
+    var RedirectVar = Variable.GetValue("@RedirectVar");
+    var FirstName = Variable.GetValue("@FirstName");
+    var LastName = Variable.GetValue("@LastName");
+    var Company = Variable.GetValue("@Company");
+    var JobTitle = Variable.GetValue("@JobTitle");
+    var Country = Variable.GetValue("@Country");
+    var Phone = Variable.GetValue("@Phone");
+    var CID = Variable.GetValue("@CID");
+    var Campaign = Variable.GetValue("@Campaign");
+    var Source = Variable.GetValue("@Source");
+    var content = Variable.GetValue("@content");
+    var db_annual_sales = Variable.GetValue("@db_annual_sales");
+    var db_city = Variable.GetValue("@db_city");
+    var db_company_name = Variable.GetValue("@db_company_name");
+    var db_country_name = Variable.GetValue("@db_country_name");
+    var db_employee_count = Variable.GetValue("@db_employee_count");
+    var db_industry = Variable.GetValue("@db_industry");
+    var db_primary_naics = Variable.GetValue("@db_primary_naics");
+    var db_primary_sic = Variable.GetValue("@db_primary_sic");
+    var db_state = Variable.GetValue("@db_state");
+    var db_street_address = Variable.GetValue("@db_street_address");
+    var db_zip = Variable.GetValue("@db_zip");
+    var confirmationPage = Variable.GetValue("@confirmationPage");
+    var formName = Variable.GetValue("@formName");
+    var pageURL = Variable.GetValue("@pageURL");
+    var conditionalProcessing = Variable.GetValue("@conditionalProcessing");
+    var Preference1 = Variable.GetValue("@Preference1");
+    var Preference2 = Variable.GetValue("@Preference2");
+    var Preference3 = Variable.GetValue("@Preference3");
+    var Preference4 = Variable.GetValue("@Preference4");
+    var Preference5 = Variable.GetValue("@Preference5");
+    var Preference6 = Variable.GetValue("@Preference6");
+    var Preference7 = Variable.GetValue("@Preference7");
+    var Preference8 = Variable.GetValue("@Preference8");
+    var Preference9 = Variable.GetValue("@Preference9");
+    var Preference10 = Variable.GetValue("@Preference10");
+    var Tactic_ID = Variable.GetValue("@Tactic_ID");
+    var Lead_Source = Variable.GetValue("@Lead_Source");
+    var Inquiry_Type = Variable.GetValue("@Inquiry_Type");
+    var Message = Variable.GetValue("@Message");
+    var Function = Variable.GetValue("@Function");
+    var Level = Variable.GetValue("@Level");
+    var Department = Variable.GetValue("@Department");
+    var Lead_Source_Detail = Variable.GetValue("@Lead_Source_Detail");
+    var marketingTheme = Variable.GetValue("@marketingTheme");
+    var marketingCampaign = Variable.GetValue("@marketingCampaign");
+    var marketingSubCampaign = Variable.GetValue("@marketingSubCampaign");
+
+    var FirstName_Match = FirstName.match(Character_match);
+    var LastName_Match = LastName.match(Character_match);
+    var Company_Match = Company.match(Character_match);
+    var JobTitle_Match = JobTitle.match(Character_match);
+    var Country_Match = Country.match(Character_match);
+    var Phone_Match = Phone.match(Character_match);
+    var CID_Match = CID.match(Character_match);
+    var Campaign_Match = Campaign.match(Character_match);
+    var Source_Match = Source.match(Character_match);
+    var content_Match = content.match(Character_match);
+    var db_annual_sales_Match = db_annual_sales.match(Character_match);
+    var db_city_Match = db_city.match(Character_match);
+    var db_company_name_Match = db_company_name.match(Character_match);
+    var db_country_name_Match = db_country_name.match(Character_match);
+    var db_employee_count_Match = db_employee_count.match(Character_match);
+    var db_industry_Match = db_industry.match(Character_match);
+    var db_primary_naics_Match = db_primary_naics.match(Character_match);
+    var db_primary_sic_Match = db_primary_sic.match(Character_match);
+    var db_state_Match = db_state.match(Character_match);
+    var db_street_address_Match = db_street_address.match(Character_match);
+    var db_zip_Match = db_zip.match(Character_match);
+    var conditionalProcessing_Match = conditionalProcessing.match(Character_match);
+    var Preference1_Match = Preference1.match(Character_match);
+    var Preference2_Match = Preference2.match(Character_match);
+    var Preference3_Match = Preference3.match(Character_match);
+    var Preference4_Match = Preference4.match(Character_match);
+    var Preference5_Match = Preference5.match(Character_match);
+    var Preference6_Match = Preference6.match(Character_match);
+    var Preference7_Match = Preference7.match(Character_match);
+    var Preference8_Match = Preference8.match(Character_match);
+    var Preference9_Match = Preference9.match(Character_match);
+    var Preference10_Match = Preference10.match(Character_match);
+    var Tactic_ID_Match = Tactic_ID.match(Character_match);
+    var Lead_Source_Match = Lead_Source.match(Character_match);
+    var Inquiry_Type_Match = Inquiry_Type.match(Character_match);
+    var Message_Match = Message.match(Message_Character_match);
+    var Function_Match = Function.match(Character_match);
+    var Level_Match = Level.match(Character_match);
+    var Department_Match = Department.match(Character_match);
+    var Lead_Source_Detail_Match = Lead_Source_Detail.match(Character_match);
+    var marketingTheme_Match = marketingTheme.match(Character_match);
+    var marketingCampaign_Match = marketingCampaign.match(Character_match);
+    var marketingSubCampaign_Match = marketingSubCampaign.match(Character_match);
+    var confirmationPage_Match = confirmationPage.match(Character_match);
+    var formName_Match = formName.match(Character_match);
+    var Full_Page_URL = Variable.GetValue("@Full_Page_URL");
+    var pageURL_Match = pageURL.match(Character_match);
+
+
+    if (
+        FirstName_Match.length > 0 || 
+        LastName_Match.length > 0 || 
+        Company_Match.length > 0 || 
+        JobTitle_Match.length > 0 || 
+        Country_Match.length > 0 || 
+        Phone_Match.length > 0 || 
+        CID_Match.length > 0 || 
+        Campaign_Match.length > 0 || 
+        Source_Match.length > 0 || 
+        content_Match.length > 0 || 
+        db_annual_sales_Match.length > 0 || 
+        db_city_Match.length > 0 || 
+        db_company_name_Match.length > 0 || 
+        db_country_name_Match.length > 0 || 
+        db_employee_count_Match.length > 0 || 
+        db_industry_Match.length > 0 || 
+        db_primary_naics_Match.length > 0 || 
+        db_primary_sic_Match.length > 0 || 
+        db_state_Match.length > 0 || 
+        db_street_address_Match.length > 0 || 
+        db_zip_Match.length > 0 || 
+        conditionalProcessing_Match.length > 0 || 
+        Preference1_Match.length > 0 || 
+        Preference2_Match.length > 0 || 
+        Preference3_Match.length > 0 || 
+        Preference4_Match.length > 0 || 
+        Preference5_Match.length > 0 || 
+        Preference6_Match.length > 0 || 
+        Preference7_Match.length > 0 || 
+        Preference8_Match.length > 0 || 
+        Preference9_Match.length > 0 || 
+        Preference10_Match.length > 0 || 
+        Tactic_ID_Match.length > 0 || 
+        Lead_Source_Match.length > 0 || 
+        Inquiry_Type_Match.length > 0 || 
+        Message_Match.length > 0 || 
+        Function_Match.length > 0 || 
+        Level_Match.length > 0 || 
+        Department_Match.length > 0 || 
+        Lead_Source_Detail_Match.length > 0 || 
+        marketingTheme_Match.length > 0 || 
+        marketingCampaign_Match.length > 0 || 
+        marketingSubCampaign_Match.length > 0 || 
+        formName_Match.length > 0
+      ) {
+      RedirectVar = true;
+      Write("RedirectVarval " + RedirectVar);
+    }
+
+    if (pageURL) {
+      if (pageURL.indexOf('alert(') > -1) {
+        RedirectVar = true;
+        Write("RedirectVar3 " + RedirectVar);
+      }
+    }
+    if (confirmationPage) {
+      if (confirmationPage.indexOf('alert(') > -1) {
+        RedirectVar = true;
+        Write("RedirectVar4 " + RedirectVar);
+      }
+    }
+    if (Full_Page_URL) {
+      if (Full_Page_URL.indexOf('alert(') > -1) {
+        RedirectVar = true;
+        Write("RedirectVar4 " + RedirectVar);
+      }
+    }
+    if (RedirectVar) {
+      throw "Character Validation Failed";
+    }    
+  } catch(error) { 
+
+    /* Enhanced catch: Write record details to Error Log before redirecting */
+
+    var Errormessageval = String(error).substring(0,3950);
+
+    try {
+
+      Platform.Function.InsertData("Centralized_Form_Processor_DE_Error_Log",
+
+        ["FirstName","LastName","EmailAddress","ErrorMessage","PrimaryKey","CFP_PK","Page_Type"],
+
+        [Variable.GetValue("@FirstName"), Variable.GetValue("@LastName"), Variable.GetValue("@EmailAddress"), 
+        "[CHARACTER_VALIDATION] " + Errormessageval, Variable.GetValue("@PrimaryKey"), Variable.GetValue("@guid"), Variable.GetValue("@Page_Type1")]
+
+      );
+
+    } catch(e) {}
+
+    Redirect("https://www.kpmg.us/errors/500.html", true);
+  } 
+</script> 
+<!--/* END GSENHANCEM-13647*/-->
+
+<script runat="server">
+  try {
+    var emailAddress = Variable.GetValue("@EmailAddress");
+    if (!IsEmailAddress(emailAddress)) {
+      throw "Email Address Invalid";
+    }
+</script> 
+
+%%[
+ SET @insert1 = InsertDE("InternalFormProcessor_DE","FirstName",@FirstName,"LastName",@LastName,"EmailAddress",@EmailAddress,"Company",@Company,"JobTitle",@Jobtitle,"Country",@Country,"Phone",@Phone,"CID",@CID,"medium",@medium,"MID",@MID,"term",@term,"Campaign",@Campaign,"Source",@Source,"content",@content,"db_annual_sales",@db_annual_sales,"db_city",@db_city,"db_company_name",@db_company_name,"db_country_name",@db_country_name,"db_employee_count",@db_employee_count,"db_primary_naics",@db_primary_naics,"db_primary_sic",@db_primary_sic,"db_state",@db_state,"db_street_address",@db_street_address,"db_sub_industry",@db_sub_industry,"db_web_site",@db_web_site,"db_zip",@db_zip, "confirmationPage",@confirmationPage,"formName",@formName,"pageURL",@pageURL,"conditionalProcessing",@conditionalProcessing,"Preference1",@Preference1,"Preference2",@Preference2,"Preference3",@Preference3,"Preference4",@Preference4,"Preference5",@Preference5,"Preference6",@Preference6,"Preference7",@Preference7,"Preference8",@Preference8,"Preference9",@Preference9,"Preference10",@Preference10,"Tactic_ID",@Tactic_ID,"Function", @Function, "Lead_Source", @Lead_Source, "Lead_Source_Detail", @Lead_Source_Detail, "Message", @Message, "marketingTheme",@marketingTheme,"marketingCampaign",@marketingCampaign,"marketingSubCampaign",@marketingSubCampaign,"Full_Page_URL",@Full_Page_URL,"PrimaryKey",@PrimaryKey,"Inquiry_Type",@Inquiry_Type,"CFP_PK",@guid)
+]%%
+ 
+<script runat="server"> 
+  } catch(error) { 
+    var Errormessageval = "[EMAIL_OR_STAGING_INSERT_FAILED] " + Stringify(error).substring(0,3900) ;
+   var rows = Platform.Function.InsertData("Centralized_Form_Processor_DE_Error_Log",
+  ["FirstName","LastName","EmailAddress","Company","JobTitle","Country","Phone",
+   "CID","medium","MID","term","Campaign","Source","content",
+   "db_annual_sales","db_city","db_company_name","db_country_name","db_employee_count",
+   "db_primary_naics","db_primary_sic","db_state","db_street_address","db_sub_industry",
+   "db_web_site","db_zip","confirmationPage","formName","pageURL","conditionalProcessing",
+   "Preference1","Preference2","Preference3","Preference4","Preference5","Preference6",
+   "Preference7","Preference8","Preference9","Preference10","Tactic_ID","Function",
+   "Lead_Source","Lead_Source_Detail","Message","marketingTheme","marketingCampaign",
+   "marketingSubCampaign","Full_Page_URL","PrimaryKey","CFP_PK","Page_Type","Inquiry_Type","ErrorMessage"],
+  [
+    Variable.GetValue("@FirstName"),Variable.GetValue("@LastName"),
+    Variable.GetValue("@EmailAddress"),Variable.GetValue("@Company"),
+    Variable.GetValue("@Jobtitle"),Variable.GetValue("@Country"),
+    Variable.GetValue("@Phone"),Variable.GetValue("@CID"),
+    Variable.GetValue("@medium"),Variable.GetValue("@MID"),
+    Variable.GetValue("@term"),Variable.GetValue("@Campaign"),
+    Variable.GetValue("@Source"),Variable.GetValue("@content"),
+    Variable.GetValue("@db_annual_sales"),Variable.GetValue("@db_city"),
+    Variable.GetValue("@db_company_name"),Variable.GetValue("@db_country_name"),
+    Variable.GetValue("@db_employee_count"),Variable.GetValue("@db_primary_naics"),
+    Variable.GetValue("@db_primary_sic"),Variable.GetValue("@db_state"),
+    Variable.GetValue("@db_street_address"),Variable.GetValue("@db_sub_industry"),
+    Variable.GetValue("@db_web_site"),Variable.GetValue("@db_zip"),
+    Variable.GetValue("@confirmationPage"),Variable.GetValue("@formName"),
+    Variable.GetValue("@pageURL"),Variable.GetValue("@conditionalProcessing"),
+    Variable.GetValue("@Preference1"),Variable.GetValue("@Preference2"),
+    Variable.GetValue("@Preference3"),Variable.GetValue("@Preference4"),
+    Variable.GetValue("@Preference5"),Variable.GetValue("@Preference6"),
+    Variable.GetValue("@Preference7"),Variable.GetValue("@Preference8"),
+    Variable.GetValue("@Preference9"),Variable.GetValue("@Preference10"),
+    Variable.GetValue("@Tactic_ID"),Variable.GetValue("@Function"),
+    Variable.GetValue("@Lead_Source"),Variable.GetValue("@Lead_Source_Detail"),
+    Variable.GetValue("@Message"),Variable.GetValue("@marketingTheme"),
+    Variable.GetValue("@marketingCampaign"),Variable.GetValue("@marketingSubCampaign"),
+    Variable.GetValue("@Full_Page_URL"),Variable.GetValue("@PrimaryKey"),
+    Variable.GetValue("@guid"),Variable.GetValue("@Page_Type1"),
+    Variable.GetValue("@Inquiry_Type"),Variable.GetValue("@Errormessageval")
+  ]
+);
+    Platform.Response.Redirect('https://www.kpmg.us/errors/500.html');
+  Redirect("https://www.kpmg.us/errors/500.html", true);
+  }
+</script>
+
+<script runat="server">
+Platform.Load("Core", "1");
+  
+try {
+
+    var guid = Variable.GetValue("@guid");
+
+    Platform.Response.SetResponseHeader("Content-Type","application/json");
+    Platform.Response.Write(
+        '{"status":"200","message":"Success","GUID":"' + guid + '"}'
+    );
+
+} catch(error) { 
+    var Errormessageval = "[OUTPUT_GENERATION_FAILED] " + Stringify(error).substring(0,3900) ;
+   var rows = Platform.Function.InsertData("Centralized_Form_Processor_DE_Error_Log",
+  ["FirstName","LastName","EmailAddress","Company","JobTitle","Country","Phone",
+   "CID","medium","MID","term","Campaign","Source","content",
+   "db_annual_sales","db_city","db_company_name","db_country_name","db_employee_count",
+   "db_primary_naics","db_primary_sic","db_state","db_street_address","db_sub_industry",
+   "db_web_site","db_zip","confirmationPage","formName","pageURL","conditionalProcessing",
+   "Preference1","Preference2","Preference3","Preference4","Preference5","Preference6",
+   "Preference7","Preference8","Preference9","Preference10","Tactic_ID","Function",
+   "Lead_Source","Lead_Source_Detail","Message","marketingTheme","marketingCampaign",
+   "marketingSubCampaign","Full_Page_URL","PrimaryKey","CFP_PK","Page_Type","Inquiry_Type","ErrorMessage"],
+  [
+    Variable.GetValue("@FirstName"),Variable.GetValue("@LastName"),
+    Variable.GetValue("@EmailAddress"),Variable.GetValue("@Company"),
+    Variable.GetValue("@Jobtitle"),Variable.GetValue("@Country"),
+    Variable.GetValue("@Phone"),Variable.GetValue("@CID"),
+    Variable.GetValue("@medium"),Variable.GetValue("@MID"),
+    Variable.GetValue("@term"),Variable.GetValue("@Campaign"),
+    Variable.GetValue("@Source"),Variable.GetValue("@content"),
+    Variable.GetValue("@db_annual_sales"),Variable.GetValue("@db_city"),
+    Variable.GetValue("@db_company_name"),Variable.GetValue("@db_country_name"),
+    Variable.GetValue("@db_employee_count"),Variable.GetValue("@db_primary_naics"),
+    Variable.GetValue("@db_primary_sic"),Variable.GetValue("@db_state"),
+    Variable.GetValue("@db_street_address"),Variable.GetValue("@db_sub_industry"),
+    Variable.GetValue("@db_web_site"),Variable.GetValue("@db_zip"),
+    Variable.GetValue("@confirmationPage"),Variable.GetValue("@formName"),
+    Variable.GetValue("@pageURL"),Variable.GetValue("@conditionalProcessing"),
+    Variable.GetValue("@Preference1"),Variable.GetValue("@Preference2"),
+    Variable.GetValue("@Preference3"),Variable.GetValue("@Preference4"),
+    Variable.GetValue("@Preference5"),Variable.GetValue("@Preference6"),
+    Variable.GetValue("@Preference7"),Variable.GetValue("@Preference8"),
+    Variable.GetValue("@Preference9"),Variable.GetValue("@Preference10"),
+    Variable.GetValue("@Tactic_ID"),Variable.GetValue("@Function"),
+    Variable.GetValue("@Lead_Source"),Variable.GetValue("@Lead_Source_Detail"),
+    Variable.GetValue("@Message"),Variable.GetValue("@marketingTheme"),
+    Variable.GetValue("@marketingCampaign"),Variable.GetValue("@marketingSubCampaign"),
+    Variable.GetValue("@Full_Page_URL"),Variable.GetValue("@PrimaryKey"),
+    Variable.GetValue("@guid"),Variable.GetValue("@Page_Type1"),
+    Variable.GetValue("@Inquiry_Type"),Variable.GetValue("@Errormessageval")
+  ]
+);
+    Platform.Response.Redirect('https://www.kpmg.us/errors/500.html');
+  Redirect("https://www.kpmg.us/errors/500.html", true);
+  }
+</script>
